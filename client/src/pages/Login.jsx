@@ -67,7 +67,7 @@ const Login = () => {
           {/* ── Server error banner ────────── */}
           {serverError && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-lg px-4 py-3 mb-5 flex items-center gap-2">
-              <span>⚠</span> {serverError}
+              <span>⚠ alert</span> {serverError}
             </div>
           )}
 
