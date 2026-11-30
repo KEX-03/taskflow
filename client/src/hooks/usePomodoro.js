@@ -1,127 +1,58 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  initialTimer,
-  remainingTime,
-  restoreTimer,
-  timerReducer,
-} from "../utils/pomodoro.js";
-
-function readTimer(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-
-    // Restore without advancing an expired session.
-    return raw === null
-      ? fallback
-      : restoreTimer(raw, 0);
-  } catch {
-    return fallback;
-  }
-}
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { createPomodoroStore } from "../utils/pomodoroStore.js";
 
 export default function usePomodoro(userId) {
   const key = `taskflow:pomodoro:${userId}`;
-
-  const [state, setState] = useState(() =>
-    readTimer(key, initialTimer())
-  );
-
-  const [now, setNow] = useState(() => Date.now());
-  const stateRef = useRef(state);
+  const store = useMemo(() => createPomodoroStore(key, {
+    clock: () => Date.now(),
+    storage: {
+      getItem: (name) => window.localStorage.getItem(name),
+      setItem: (name, value) => window.localStorage.setItem(name, value),
+    },
+    locks: {
+      request: (...args) => navigator.locks.request(...args),
+    },
+  }), [key]);
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
 
   useEffect(() => {
+    let active = true;
+    const tick = () => store.dispatch("tick", undefined, () => active);
     const synchronize = (event) => {
-      if (event && event.key !== key && event.key !== null) {
-        return;
-      }
-
-      const latest = readTimer(key, initialTimer());
-
-      stateRef.current = latest;
-      setState(latest);
-      setNow(Date.now());
+      if (event.key === key || event.key === null) void tick();
     };
-
-    synchronize();
-
     window.addEventListener("storage", synchronize);
-
-    return () => {
-      window.removeEventListener("storage", synchronize);
-    };
-  }, [key]);
-
-  useEffect(() => {
-    if (state.deadline === null) return;
-
-    const tick = () => {
-      const time = Date.now();
-
-      setNow(time);
-
-      // Read the latest shared state before processing expiry.
-      const latest = readTimer(key, stateRef.current);
-
-      const next = timerReducer(latest, {
-        type: "tick",
-        now: time,
-      });
-
-      if (next !== latest) {
-        try {
-          localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          // Continue in memory if storage is unavailable.
-        }
-      }
-
-      stateRef.current = next;
-      setState(next);
-    };
-
-    tick();
-
-    const interval = window.setInterval(tick, 250);
-
     window.addEventListener("focus", tick);
     document.addEventListener("visibilitychange", tick);
-
+    void tick();
     return () => {
-      window.clearInterval(interval);
+      active = false;
+      window.removeEventListener("storage", synchronize);
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [key, state.deadline]);
+  }, [key, store]);
 
-  const act = (type, taskId) => {
-    const time = Date.now();
-
-    setNow(time);
-
-    // Apply user actions to the latest persisted state.
-    const latest = readTimer(key, stateRef.current);
-
-    const next = timerReducer(latest, {
-      type,
-      now: time,
-      taskId,
-    });
-
-    if (next !== latest) {
+  const deadline = snapshot.state.deadline;
+  useEffect(() => {
+    if (deadline === null) return;
+    let active = true;
+    let pending = false;
+    const tick = async () => {
+      if (pending) return;
+      pending = true;
       try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // Continue in memory if storage is unavailable.
+        await store.dispatch("tick", undefined, () => active);
+      } finally {
+        pending = false;
       }
-    }
+    };
+    const interval = window.setInterval(tick, 250);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [deadline, store]);
 
-    stateRef.current = next;
-    setState(next);
-  };
-
-  return {
-    state,
-    act,
-    remaining: remainingTime(state, now),
-  };
+  return { ...snapshot, act: (type, taskId) => store.dispatch(type, taskId) };
 }

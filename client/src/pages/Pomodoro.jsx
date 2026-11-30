@@ -9,7 +9,8 @@ const labels = { focus: "Focus", short: "Short break", long: "Long break" };
 const secondaryButton = "rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-text hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400";
 
 const FocusTimer = ({ userId }) => {
-  const { state, act, remaining } = usePomodoro(userId);
+  const { state, act, remaining, persistence } = usePomodoro(userId);
+  const initializing = persistence === "loading";
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -66,20 +67,20 @@ const FocusTimer = ({ userId }) => {
       </div>
       <p className="mb-5 text-center text-sm text-text-secondary">{state.completed} of 4 focus sessions completed</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => act(running ? "pause" : "start")} className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400">{running ? "Pause" : ready ? "Start" : "Resume"}</button>
-        <button type="button" onClick={() => act("reset")} className={secondaryButton}>Reset</button>
-        <button type="button" onClick={() => act("skip")} className={secondaryButton}>Skip</button>
+        <button type="button" disabled={initializing} onClick={() => act(running ? "pause" : "start")} className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400">{running ? "Pause" : ready ? "Start" : "Resume"}</button>
+        <button type="button" disabled={initializing} onClick={() => act("reset")} className={secondaryButton}>Reset</button>
+        <button type="button" disabled={initializing} onClick={() => act("skip")} className={secondaryButton}>Skip</button>
       </div>
       <div className="mt-7 border-t border-border-subtle pt-5">
         <label htmlFor="pomodoro-task" className="mb-2 block text-sm font-medium text-text-label">Link a task (optional)</label>
-        <select id="pomodoro-task" value={state.taskId} onChange={(event) => act("task", event.target.value)} className="w-full px-3 py-2.5 text-sm">
+        <select id="pomodoro-task" disabled={initializing} value={state.taskId} onChange={(event) => act("task", event.target.value)} className="w-full px-3 py-2.5 text-sm">
           <option value="">No task</option>
           {selectedMissing && <option value={state.taskId} disabled>{loading ? "Loading selected task…" : "Selected task unavailable"}</option>}
           {tasks.map((task) => <option key={task._id} value={task._id}>{task.title}</option>)}
         </select>
         {loading && <p className="mt-2 text-sm text-text-secondary" role="status">Loading tasks…</p>}
         {error && <p className="mt-2 text-sm text-red-400" role="alert">Could not load tasks. <button type="button" className="underline" onClick={() => setAttempt((value) => value + 1)}>Retry</button></p>}
-        <p className="mt-3 text-sm text-text-secondary">Your timer is saved on this device. Each new phase starts manually; skipping a focus session does not count toward the long break.</p>
+        <p className="mt-3 text-sm text-text-secondary">{persistence === "persistent" ? "Your timer is saved on this device." : persistence === "memory" ? "Timer storage or synchronization is unavailable. Changes are not saved or shared across tabs." : "Restoring timer…"} Each new phase starts manually; skipping a focus session does not count toward the long break.</p>
       </div>
     </section>
   );
