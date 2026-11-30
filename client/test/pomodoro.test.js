@@ -78,3 +78,31 @@ test("paused timer survives refresh and repeated start does not extend deadline"
   const paused = act(running, "pause", 5000);
   assert.deepEqual(restoreTimer(JSON.stringify(paused), 1_000_000), paused);
 });
+
+test("a stale tab must respect a pause saved by another tab", () => {
+  const running = act(initialTimer(), "start", 1000);
+  const paused = act(running, "pause", 5000);
+  const saved = JSON.stringify(paused);
+
+  const now = running.deadline + 1000;
+  const latest = restoreTimer(saved, 0);
+  const next = act(latest, "tick", now);
+
+  assert.equal(next.deadline, null);
+  assert.equal(next.mode, "focus");
+  assert.equal(next.completed, 0);
+  assert.equal(next.remaining, paused.remaining);
+  assert.deepEqual(next, paused);
+});
+
+test("an unpaused shared timer still completes normally", () => {
+  const running = act(initialTimer(), "start", 1000);
+  const saved = JSON.stringify(running);
+
+  const latest = restoreTimer(saved, 0);
+  const next = act(latest, "tick", running.deadline);
+
+  assert.equal(next.mode, "short");
+  assert.equal(next.completed, 1);
+  assert.equal(next.deadline, null);
+});
