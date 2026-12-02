@@ -51,6 +51,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci --prefix client
       - run: npm run lint --prefix client
+      - run: npm test --prefix client
       - run: npm run build
         env:
           # Placeholder; the build only needs the variable to be set
