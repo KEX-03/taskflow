@@ -148,3 +148,18 @@ test("queued work from a disposed subscription does not mutate storage", async (
   await tick;
   assert.deepEqual(e.counts(), counts);
 });
+
+test("an update that throws does not block the updates after it", async () => {
+  const e = environment();
+  const a = e.store();
+  let fail = true;
+  a.subscribe(() => {
+    if (fail) { fail = false; throw new Error("listener failed"); }
+  });
+  await assert.rejects(a.dispatch("start"), /listener failed/);
+  e.time(2000);
+  await a.dispatch("pause");
+  assert.equal(a.getSnapshot().state.deadline, null);
+  assert.equal(a.getSnapshot().state.remaining, DURATIONS.focus - 1000);
+  assert.equal(e.saved().remaining, DURATIONS.focus - 1000);
+});

@@ -80,21 +80,24 @@ The password is removed every time a user is turned into JSON (`toJSON` in `User
 client/src/
 ├── index.jsx          Starts React and renders <App />
 ├── App.jsx            Providers + all routes
-├── pages/             Login, Signup, Dashboard, Tasks, Profile, NotFound
+├── pages/             Login, Signup, Dashboard, Tasks, Pomodoro (Focus Timer), Profile, NotFound
 ├── context/           AuthContext: user, token, login/signup/logout
+├── hooks/             usePomodoro: the Focus Timer's state, kept in step across tabs
 ├── components/
 │   ├── Layout/        Sidebar, Topbar (small-screen menu), ProtectedRoute
 │   └── Shared/        Toast (pop-up messages), Tooltip (labels for icon buttons), Spinner, Logo
 └── utils/
     ├── api.js         Axios instance + token and 401 interceptors
     ├── dates.js       Due date display, and the past date / Overdue / Due today checks
+    ├── pomodoro.js    Focus Timer rules: session lengths, what Start/Pause/Skip do, restoring a saved timer
+    ├── pomodoroStore.js  Saves the timer in localStorage, one update at a time across tabs (Web Locks)
     ├── usePageTitle.js  Sets the browser tab title, like "Tasks — TaskFlow"
     └── validation.js  Form checks for signup and login
 ```
 
 - **`App.jsx`** wraps everything in three providers: `BrowserRouter` (URLs), `ToastProvider` (messages) and, inside it, `AuthProvider` (who is logged in), which needs the toasts for the session-expired message. Then it lists the routes:
   - `/login` and `/signup` use `AuthRoute`, which sends already logged-in users to the dashboard.
-  - `/dashboard`, `/tasks` and `/profile` use `ProtectedRoute`, which sends logged-out users to `/login`, and `DashLayout`, which adds the sidebar. On small screens, `DashLayout` shows a top bar instead, whose menu button opens the same sidebar as a drawer.
+  - `/dashboard`, `/tasks`, `/pomodoro` and `/profile` use `ProtectedRoute`, which sends logged-out users to `/login`, and `DashLayout`, which adds the sidebar. On small screens, `DashLayout` shows a top bar instead, whose menu button opens the same sidebar as a drawer.
   - `/` redirects to `/login`. Any other URL shows the `NotFound` page ("Page not found"), with a button to the Dashboard or to Login, depending on whether you're logged in.
 - **Pages** own their data: each one calls the API through `utils/api.js` when it loads and keeps the results in its own state (`useState`). There's no global data store besides the logged-in user.
 - **Context** shares the logged-in user with every component through the `useAuth()` hook, and `useToast()` shows success and error messages.
@@ -106,3 +109,5 @@ In production, the client is a static site on Vercel, and [`client/vercel.json`]
 ## Automated tests
 
 The server's tests are in [`server/test/`](../server/test) and use Node's built-in test runner (`node --test`). There are unit tests for the helpers and integration tests for the task API, which send real HTTP requests to the app. The integration tests use a separate `taskflow_test` database on your local MongoDB and delete it when they finish.
+
+The Focus Timer's tests are in [`client/test/`](../client/test) and use the same test runner. They cover the timer rules in `utils/pomodoro.js` and the saving and cross-tab logic in `utils/pomodoroStore.js` with a fake clock, storage and locks, so they need no browser or database. `npm test` in `client/` runs them, and the root `npm test` runs them along with the rest. `pomodoroHook.browser.html` is a manual check of the real hook in a browser: open `/test/pomodoroHook.browser.html` on the client dev server (`npm run dev:client`).

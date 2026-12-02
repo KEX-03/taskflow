@@ -90,7 +90,6 @@ const Sidebar = ({ mobileOpen = false }) => {
           const navLink = (
             <NavLink
               to={item.to}
-              aria-label={item.label}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isActive

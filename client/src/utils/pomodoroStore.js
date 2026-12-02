@@ -62,8 +62,10 @@ export function createPomodoroStore(key, environment) {
         transition(action, active);
       }
     };
-    queue = queue.then(run);
-    return queue;
+    // The caller still sees this update's error, but it doesn't block the ones after it.
+    const result = queue.then(run);
+    queue = result.catch(() => {});
+    return result;
   }
 
   return {
