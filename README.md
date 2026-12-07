@@ -21,6 +21,7 @@
 - **Sign up and log in** with secure password hashing and JWT (token-based) authentication
 - **Dashboard** with task counts by status and your most recent tasks
 - **Tasks**: create, edit and delete, with optional due dates (overdue tasks are highlighted) and tags, search and filters by priority, status and tag
+- **Focus Timer**: Pomodoro sessions of 25 minutes with 5-minute breaks and a 15-minute break after every fourth session, optionally linked to a task, and kept when you reload the page
 - **Profile**: update your name, bio and avatar, and change your password
 - **Works on phones**: on small screens, the sidebar becomes a menu
 - **Protected pages**: logged-out visitors are sent to the login page
@@ -108,7 +109,7 @@ This starts both parts together:
 | `npm run dev:server` | Start only the API |
 | `npm run dev:client` | Start only the app |
 | `npm run build` | Build the app for production (into `client/dist/`) |
-| `npm test` | Run the automated tests (the backend and the release and merge scripts) |
+| `npm test` | Run the automated tests (the backend, the Focus Timer and the release and merge scripts) |
 | `npm run lint` | Check the code for likely bugs with ESLint |
 | `npm run seed` | Populate the database with a demo user and sample tasks (use `npm run seed -- --allow-remote` for remote databases) |
 
