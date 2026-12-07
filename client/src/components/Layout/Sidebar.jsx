@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { NavLink, useNavigate } from "react-router";
+import { useTheme } from "../../context/ThemeContext.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Logo from "../Shared/Logo.jsx";
 import Tooltip from "../Shared/Tooltip.jsx";
@@ -53,6 +54,7 @@ const Sidebar = ({ mobileOpen = false }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   const handleLogout = () => {
     logout();
@@ -70,6 +72,50 @@ const Sidebar = ({ mobileOpen = false }) => {
         <line x1="21" y1="12" x2="9" y2="12" />
       </svg>
       {!collapsed && <span>Logout</span>}
+    </button>
+  );
+
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={
+        theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+      }
+      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-text-secondary hover:text-text hover:bg-surface-raised transition-colors"
+    >
+      {theme === "dark" ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="w-4 h-4 shrink-0"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="w-4 h-4 shrink-0"
+          aria-hidden="true"
+        >
+          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.803.397Z" />
+        </svg>
+      )}
+
+      {!collapsed && (
+        <span>{theme === "dark" ? "Light Theme" : "Dark Theme"}</span>
+      )}
     </button>
   );
 
@@ -123,12 +169,31 @@ const Sidebar = ({ mobileOpen = false }) => {
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="text-sm font-medium text-white truncate">{user?.name}</p>
+              <p className="text-sm font-medium text-text truncate">{user?.name}</p>
               <p className="text-xs text-text-muted truncate">{user?.email}</p>
             </div>
           )}
         </div>
-        {collapsed ? <Tooltip text="Logout" side="right">{logoutButton}</Tooltip> : logoutButton}
+        {/* Theme Toggle */}
+        {collapsed ? (
+          <Tooltip
+            text={theme === "dark" ? "Light Theme" : "Dark Theme"}
+            side="right"
+          >
+            {themeButton}
+          </Tooltip>
+        ) : (
+          themeButton
+        )}
+
+        {/* Logout Button */}
+        {collapsed ? (
+          <Tooltip text="Logout" side="right">
+            {logoutButton}
+          </Tooltip>
+        ) : (
+          logoutButton
+        )}
       </div>
 
       {/* ── Collapse toggle ──────────────── */}

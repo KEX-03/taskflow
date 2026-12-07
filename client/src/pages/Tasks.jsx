@@ -34,13 +34,13 @@ const Modal = ({ open, onClose, title, children }) => {
       <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-surface-card border border-border-subtle rounded-2xl w-full max-w-md shadow-2xl animate-slide-up">
         <div className="flex items-center justify-between p-5 border-b border-border-subtle">
-          <h3 id={titleId} className="text-base font-semibold text-white">{title}</h3>
+          <h3 id={titleId} className="text-base font-semibold text-text">{title}</h3>
           <Tooltip text="Close dialog" side="left">
             <button
               type="button"
               aria-label="Close dialog"
               onClick={onClose}
-              className="text-text-muted hover:text-white transition-colors text-xl leading-none"
+              className="text-text-muted hover:text-text transition-colors text-xl leading-none"
             >
               ×
             </button>
@@ -131,7 +131,7 @@ const TaskForm = ({ initial = {}, onSave, onClose }) => {
           aria-describedby="task-description-counter"
           className="w-full px-3 py-2 text-sm rounded-lg resize-none" />
         <p id="task-description-counter" className={`text-xs mt-1 ${
-          form.description.length >= 950 ? "text-amber-400" : "text-slate-600"
+          form.description.length >= 950 ? "text-amber-400" : "text-text-muted"
         }`}>
           {form.description.length} / 1000<span className="sr-only"> characters used</span>
         </p>
@@ -195,7 +195,7 @@ const TaskForm = ({ initial = {}, onSave, onClose }) => {
           {form.tags.map((tag) => (
             <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-primary-500/10 px-2.5 py-1 text-xs text-primary-400">
               #{tag}
-              <button type="button" aria-label={`Remove tag ${tag}`} onClick={() => removeTag(tag)} className="ml-1 hover:text-white">×</button>
+              <button type="button" aria-label={`Remove tag ${tag}`} onClick={() => removeTag(tag)} className="ml-1 hover:text-primary-500">×</button>
             </span>
           ))}
         </div>
@@ -361,7 +361,7 @@ const Tasks = () => {
       {/* ── Header ──────────────────────── */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-white">Tasks</h1>
+          <h1 className="text-xl font-bold text-text">Tasks</h1>
           <p className="text-text-muted text-sm">{meta.total} task{meta.total !== 1 ? "s" : ""} found</p>
         </div>
         <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
@@ -402,7 +402,7 @@ const Tasks = () => {
         {filterTag && (
           <span className="inline-flex items-center gap-2 rounded-full bg-primary-500/10 px-3 py-2 text-sm text-primary-400">
             #{filterTag}
-            <button type="button" aria-label="Clear tag filter" onClick={() => { setFilterTag(""); setPage(1); }} className="hover:text-white">×</button>
+            <button type="button" aria-label="Clear tag filter" onClick={() => { setFilterTag(""); setPage(1); }} className="hover:text-primary-500">×</button>
           </span>
         )}
       </div>
@@ -419,7 +419,7 @@ const Tasks = () => {
           {!search && !debouncedSearch && !filterPriority && !filterStatus && !filterTag ? (
             <>
               <div className="text-5xl mb-4" aria-hidden="true">📝</div>
-              <h2 className="text-lg font-semibold text-white mb-2">You don't have any tasks yet</h2>
+              <h2 className="text-lg font-semibold text-text mb-2">You don't have any tasks yet</h2>
               <p className="text-text-muted text-sm mb-5">Create your first task to get started.</p>
               <button onClick={() => setModalOpen(true)} className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
                 <span className="text-lg leading-none">+</span> Create your first task
@@ -437,7 +437,7 @@ const Tasks = () => {
           {tasks.map((task) => (
             <div key={task._id} className={`bg-surface-card border ${isOverdue(task) ? "border-red-500/40" : "border-border-subtle hover:border-border"} rounded-xl p-4 flex items-start gap-4 transition-colors animate-fade-in`}>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white">{task.title}</p>
+                <p className="text-sm font-semibold text-text">{task.title}</p>
                 {task.description && <p className="text-xs text-text-muted mt-0.5 truncate">{task.description}</p>}
                 {task.dueDate && (
                   <div className="flex items-center gap-2 flex-wrap mt-1">
@@ -471,7 +471,7 @@ const Tasks = () => {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Tooltip text="Edit task">
-                  <button aria-label="Edit task" onClick={() => setEditTask(task)} className="p-1.5 rounded-lg text-text-muted hover:text-white hover:bg-surface-raised transition-colors">
+                  <button aria-label="Edit task" onClick={() => setEditTask(task)} className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-raised transition-colors">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                   </button>
                 </Tooltip>
