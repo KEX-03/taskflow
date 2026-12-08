@@ -42,9 +42,16 @@ const Dashboard = () => {
   usePageTitle("Dashboard");
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
-        const { data } = await api.get("/tasks?limit=50");
+        const { data } = await api.get("/tasks?limit=50", {
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
         const tasks = data.tasks;
         setStats({
           total: tasks.length,
@@ -54,12 +61,18 @@ const Dashboard = () => {
         });
         setRecentTasks(tasks.slice(0, 5));
       } catch (err) {
+        if (controller.signal.aborted) return;
         addToast(err.response?.data?.message || "Couldn't load dashboard.", "error");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted){
+          setLoading(false);
+        }
       }
     };
+
     fetchData();
+
+    return () => controller.abort();
   }, [addToast]);
 
   if (loading) return <div className="flex-1 flex items-center justify-center"><Spinner size="lg" /></div>;
