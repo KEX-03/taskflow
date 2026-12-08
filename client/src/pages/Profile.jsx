@@ -195,7 +195,7 @@ const Profile = () => {
               {errors.confirmNew && <p className="text-red-400 text-xs mt-1">{errors.confirmNew}</p>}
             </div>
             <button type="submit" disabled={pwLoading} className="w-full bg-surface-raised hover:bg-surface-hover disabled:opacity-50 text-text font-semibold py-2 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
-              {pwLoading ? <><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving…</> : "Update Password"}
+              {pwLoading ? <><div className="w-3.5 h-3.5 border-2 border-border border-t-primary-500 rounded-full animate-spin" /> Saving…</> : "Update Password"}
             </button>
           </form>
         </div>

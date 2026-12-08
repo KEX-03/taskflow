@@ -74,6 +74,13 @@
 [data-theme="light"] {
   color-scheme: light;
 
+  --color-primary-400: #1d4ed8;
+  --color-primary-500: #1d4ed8;
+  --color-red-400: #b91c1c;
+  --color-emerald-400: #047857;
+  --color-amber-400: #b45309;
+  --color-yellow-400: #a16207;
+
   --color-surface: #f8fafc;
   --color-surface-raised: #f1f5f9;
   --color-surface-card: #ffffff;
@@ -86,7 +93,7 @@
   --color-text: #0f172a;
   --color-text-label: #334155;
   --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
+  --color-text-muted: #475569;
 
   --color-grid: #e2e8f0;
   --color-scrollbar: #cbd5e1;
