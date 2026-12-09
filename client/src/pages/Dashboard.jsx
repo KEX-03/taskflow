@@ -64,7 +64,7 @@ const Dashboard = () => {
         if (controller.signal.aborted) return;
         addToast(err.response?.data?.message || "Couldn't load dashboard.", "error");
       } finally {
-        if (!controller.signal.aborted){
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }

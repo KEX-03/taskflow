@@ -348,7 +348,7 @@ const Tasks = () => {
     fetchTasks();
   };
 
-    const handleDelete = async () => {
+  const handleDelete = async () => {
     if (!deleteId || deletePendingRef.current) return;
 
     deletePendingRef.current = true;
@@ -553,17 +553,17 @@ const Tasks = () => {
         {editTask && <TaskForm initial={editTask} onSave={handleUpdate} onClose={() => setEditTask(null)} />}
       </Modal>
 
-            {/* ── Delete Confirm Modal ──────── */}
+      {/* ── Delete Confirm Modal ──────── */}
       <Modal open={!!deleteId} onClose={handleCloseDelete} title="Delete Task">
         <p className="text-text-secondary text-sm mb-5">Are you sure you want to delete this task? This action cannot be undone.</p>
 
-        <p role="status" aria-live="polite" aria-atomic="true" className={deleteError ? "text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4" : "sr-only"}>
+        <p className={deleteError ? "text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4" : "sr-only"}>
           {deleteError}
         </p>
 
         <div className="flex gap-3">
-          <button type="button" onClick={handleCloseDelete} disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-label bg-surface-raised hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Cancel</button>
-          <button type="button" aria-label={deleting ? "Deleting task" : "Delete task"} onClick={handleDelete} disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="button" onClick={handleCloseDelete} aria-disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-label bg-surface-raised hover:bg-surface-hover transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed">Cancel</button>
+          <button type="button" aria-label={deleting ? "Deleting task" : "Delete task"} onClick={handleDelete} aria-disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed">
             {deleting ? "Deleting…" : "Delete"}
           </button>
         </div>
