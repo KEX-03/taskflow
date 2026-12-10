@@ -47,30 +47,14 @@ const App = () => (
       <ToastProvider>
         <AuthProvider>
           <Routes>
-            <Route
-              path="/login"
-              element={
-                <AuthRoute>
-                  <Login />
-                </AuthRoute>
-              }
-            />
-            <Route
-              path="/signup"
-              element={
-                <AuthRoute>
-                  <Signup />
-                </AuthRoute>
-              }
-            />
+            <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
+            <Route path="/signup" element={<AuthRoute><Signup /></AuthRoute>} />
 
             <Route
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <DashLayout>
-                    <Dashboard />
-                  </DashLayout>
+                  <DashLayout><Dashboard /></DashLayout>
                 </ProtectedRoute>
               }
             />
@@ -78,9 +62,7 @@ const App = () => (
               path="/tasks"
               element={
                 <ProtectedRoute>
-                  <DashLayout>
-                    <Tasks />
-                  </DashLayout>
+                  <DashLayout><Tasks /></DashLayout>
                 </ProtectedRoute>
               }
             />
@@ -88,9 +70,7 @@ const App = () => (
               path="/pomodoro"
               element={
                 <ProtectedRoute>
-                  <DashLayout>
-                    <Pomodoro />
-                  </DashLayout>
+                  <DashLayout><Pomodoro /></DashLayout>
                 </ProtectedRoute>
               }
             />
@@ -98,9 +78,7 @@ const App = () => (
               path="/profile"
               element={
                 <ProtectedRoute>
-                  <DashLayout>
-                    <Profile />
-                  </DashLayout>
+                  <DashLayout><Profile /></DashLayout>
                 </ProtectedRoute>
               }
             />

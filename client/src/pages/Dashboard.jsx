@@ -103,7 +103,7 @@ const Dashboard = () => {
             {recentTasks.map((task) => (
               <div key={task._id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-raised/50 transition-colors">
                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${priorityDot[task.priority]}`} />
-                <p className="text-sm text-text-secondary flex-1 truncate">{task.title}</p>
+                <p className="text-sm text-text flex-1 truncate">{task.title}</p>
                 <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${statusColor[task.status]}`}>
                   {task.status === "in-progress" ? "In Progress" : task.status.charAt(0).toUpperCase() + task.status.slice(1)}
                 </span>

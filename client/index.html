@@ -6,7 +6,17 @@
     <script>
       (function () {
         const savedTheme = localStorage.getItem("theme");
-        const theme = savedTheme === "light" ? "light" : "dark";
+
+        const systemTheme = window.matchMedia("(prefers-color-scheme: light)")
+          .matches
+          ? "light"
+          : "dark";
+
+        const theme =
+          savedTheme === "light" || savedTheme === "dark"
+            ? savedTheme
+            : systemTheme;
+
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>

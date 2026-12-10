@@ -140,7 +140,7 @@ const Sidebar = ({ mobileOpen = false }) => {
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isActive
                     ? "bg-primary-600 text-white shadow-md shadow-primary-600/20"
-                    : "text-text-secondary hover:text-white hover:bg-surface-raised"
+                    : "text-text-secondary hover:text-text hover:bg-surface-raised"
                 }`
               }
             >
@@ -208,7 +208,7 @@ const Sidebar = ({ mobileOpen = false }) => {
           type="button"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={() => setCollapsed((prev) => !prev)}
-          className="w-6 h-6 bg-surface-raised border border-border rounded-full flex items-center justify-center text-text-secondary hover:text-white hover:border-border-muted transition-colors"
+          className="w-6 h-6 bg-surface-raised border border-border rounded-full flex items-center justify-center text-text-secondary hover:text-text hover:border-border-muted transition-colors"
         >
           {collapsed ? "›" : "‹"}
         </button>
