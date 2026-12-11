@@ -31,7 +31,11 @@ const Signup = () => {
     }
     setLoading(true);
     try {
-      await signup({ name: form.name, email: form.email, password: form.password });
+      await signup({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
       navigate("/dashboard", { replace: true });
     } catch (err) {
       const msg = err.response?.data?.message || "Signup failed.";

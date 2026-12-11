@@ -5,12 +5,13 @@ const { validatePassword } = require("../utils/password");
 // ── POST /api/v1/auth/signup ─────────────────
 const signup = async (req, res) => {
   const { name, email, password } = req.body;
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
 
   // ── Manual validation ────────────────────
   const errors = [];
-  if (!name || name.trim().length < 2)
+  if (!name || typeof name !== "string" || name.trim().length < 2)
     errors.push("Name must be at least 2 characters.");
-  if (!email || !/^\S+@\S+\.\S+$/.test(email))
+  if (!trimmedEmail || !/^\S+@\S+\.\S+$/.test(trimmedEmail))
     errors.push("Provide a valid email.");
   if (!password) {
     errors.push("Password is required.");
@@ -22,7 +23,7 @@ const signup = async (req, res) => {
   }
 
   // ── Check duplicate email ────────────────
-  const exists = await User.findOne({ email: email.toLowerCase().trim() });
+  const exists = await User.findOne({ email: trimmedEmail.toLowerCase() });
   if (exists) {
     return res.status(400).json({
       success: false,
@@ -31,7 +32,7 @@ const signup = async (req, res) => {
   }
 
   // ── Create user (password hashed in pre-save hook) ──
-  const user = await User.create({ name: name.trim(), email, password });
+  const user = await User.create({ name: name.trim(), email: trimmedEmail, password });
   const token = generateToken(user._id);
 
   res.status(201).json({ success: true, token, user });
@@ -40,15 +41,16 @@ const signup = async (req, res) => {
 // ── POST /api/v1/auth/login ──────────────────
 const login = async (req, res) => {
   const { email, password } = req.body;
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
 
-  if (!email || !password) {
+  if (!trimmedEmail || typeof password !== "string" || !password) {
     return res.status(400).json({
       success: false,
       message: "Email and password are required.",
     });
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const user = await User.findOne({ email: trimmedEmail.toLowerCase() });
   if (!user || !(await user.comparePassword(password))) {
     return res.status(401).json({
       success: false,

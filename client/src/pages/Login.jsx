@@ -34,7 +34,7 @@ const Login = () => {
     setLoading(true);
     setServerError("");
     try {
-      await login(form);
+      await login({ ...form, email: form.email.trim() });
       navigate(from, { replace: true });
     } catch (err) {
       const msg = err.response?.data?.message || "Login failed. Please try again.";
