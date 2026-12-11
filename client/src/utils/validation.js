@@ -25,12 +25,13 @@ export const validatePassword = (password) => {
 // ── Signup form validation ─────────────────
 export const validateSignup = ({ name, email, password, confirmPassword }) => {
   const errors = {};
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
 
   if (!name || name.trim().length < 2)
     errors.name = "Name must be at least 2 characters.";
 
-  if (!email) errors.email = "Email is required.";
-  else if (!isValidEmail(email.trim()))
+  if (!trimmedEmail) errors.email = "Email is required.";
+  else if (!isValidEmail(trimmedEmail))
     errors.email = "Enter a valid email address.";
 
   if (!password) errors.password = "Password is required.";
@@ -50,9 +51,10 @@ export const validateSignup = ({ name, email, password, confirmPassword }) => {
 // ── Login form validation ──────────────────
 export const validateLogin = ({ email, password }) => {
   const errors = {};
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
 
-  if (!email) errors.email = "Email is required.";
-  else if (!isValidEmail(email.trim()))
+  if (!trimmedEmail) errors.email = "Email is required.";
+  else if (!isValidEmail(trimmedEmail))
     errors.email = "Enter a valid email address.";
 
   if (!password) errors.password = "Password is required.";
