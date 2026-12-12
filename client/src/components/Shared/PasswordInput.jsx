@@ -34,7 +34,7 @@ const PasswordInput = ({
             type="button"
             onClick={() => setIsVisible((visible) => !visible)}
             aria-label={isVisible ? "Hide password" : "Show password"}
-            className="h-full flex items-center px-4 text-text-secondary hover:text-white transition-colors"
+            className="h-full flex items-center px-4 text-text-secondary hover:text-text transition-colors"
           >
             {isVisible ? (
               <svg
