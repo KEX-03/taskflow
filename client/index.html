@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Browser bar colour on phones: matches the top bar (surface-card). Kept in sync with the theme below and in ThemeContext -->
+    <meta name="theme-color" content="#0f172a" />
     <script>
       (function () {
         const savedTheme = localStorage.getItem("theme");
@@ -18,9 +20,11 @@
             : systemTheme;
 
         document.documentElement.setAttribute("data-theme", theme);
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", theme === "light" ? "#ffffff" : "#0f172a");
       })();
     </script>
-    <meta name="theme-color" content="#0f172a" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

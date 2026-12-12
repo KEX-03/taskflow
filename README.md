@@ -23,6 +23,7 @@
 - **Tasks**: create, edit and delete, with optional due dates (overdue tasks are highlighted) and tags, search and filters by priority, status and tag
 - **Focus Timer**: Pomodoro sessions of 25 minutes with 5-minute breaks and a 15-minute break after every fourth session, optionally linked to a task, and kept when you reload the page
 - **Profile**: update your name, bio and avatar, and change your password
+- **Dark and light themes**: switch in the sidebar, or let TaskFlow follow your system setting
 - **Works on phones**: on small screens, the sidebar becomes a menu
 - **Protected pages**: logged-out visitors are sent to the login page
 - **Each user only sees their own tasks**, enforced by the API
@@ -138,7 +139,7 @@ taskflow/
 │   │   ├── App.jsx          All page routes
 │   │   ├── pages/           One file per page (Login, Dashboard, Tasks, ...)
 │   │   ├── components/      Shared UI (Sidebar, Toast, Spinner, ...)
-│   │   ├── context/         AuthContext: who is logged in
+│   │   ├── context/         AuthContext (who is logged in), ThemeContext (dark/light)
 │   │   └── utils/           Axios API client, form validation, date helpers
 │   ├── vercel.json          Lets Vercel serve every page route
 │   └── .env.example         Client settings, explained

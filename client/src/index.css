@@ -31,8 +31,8 @@
   --color-emerald-600: #059669;
   --color-green-500: #22c55e;
 
-  /* Semantic tokens map UI roles to the current dark palette.
-     Future themes can change these mappings without editing components. */
+  /* Semantic tokens map UI roles to the dark palette (the default).
+     The light theme below gives the same tokens light values. */
   --color-surface: var(--color-slate-950);
   --color-surface-raised: var(--color-slate-800);
   --color-surface-card: var(--color-slate-900);
@@ -70,7 +70,8 @@
     to { transform: rotate(360deg); }
   }
 }
-/* Light theme */
+
+/* ── Light theme (<html data-theme="light">) ── */
 [data-theme="light"] {
   color-scheme: light;
 

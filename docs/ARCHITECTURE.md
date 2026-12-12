@@ -82,6 +82,7 @@ client/src/
 ├── App.jsx            Providers + all routes
 ├── pages/             Login, Signup, Dashboard, Tasks, Pomodoro (Focus Timer), Profile, NotFound
 ├── context/           AuthContext: user, token, login/signup/logout
+│                      ThemeContext: dark or light theme, and the toggle
 ├── hooks/             usePomodoro: the Focus Timer's state, kept in step across tabs
 ├── components/
 │   ├── Layout/        Sidebar, Topbar (small-screen menu), ProtectedRoute
@@ -95,14 +96,15 @@ client/src/
     └── validation.js  Form checks for signup and login
 ```
 
-- **`App.jsx`** wraps everything in three providers: `BrowserRouter` (URLs), `ToastProvider` (messages) and, inside it, `AuthProvider` (who is logged in), which needs the toasts for the session-expired message. Then it lists the routes:
+- **`App.jsx`** wraps everything in four providers: `BrowserRouter` (URLs), `ThemeProvider` (dark or light), `ToastProvider` (messages) and, inside it, `AuthProvider` (who is logged in), which needs the toasts for the session-expired message. Then it lists the routes:
   - `/login` and `/signup` use `AuthRoute`, which sends already logged-in users to the dashboard.
   - `/dashboard`, `/tasks`, `/pomodoro` and `/profile` use `ProtectedRoute`, which sends logged-out users to `/login`, and `DashLayout`, which adds the sidebar. On small screens, `DashLayout` shows a top bar instead, whose menu button opens the same sidebar as a drawer.
   - `/` redirects to `/login`. Any other URL shows the `NotFound` page ("Page not found"), with a button to the Dashboard or to Login, depending on whether you're logged in.
 - **Pages** own their data: each one calls the API through `utils/api.js` when it loads and keeps the results in its own state (`useState`). There's no global data store besides the logged-in user.
-- **Context** shares the logged-in user with every component through the `useAuth()` hook, and `useToast()` shows success and error messages.
+- **Context** shares the logged-in user with every component through the `useAuth()` hook, and the theme through `useTheme()`. `useToast()` shows success and error messages.
 - **Validation** happens twice: `utils/validation.js` gives instant feedback in forms, but **the server is the source of truth** and checks everything again, because anyone can call the API directly.
-- **Styling** uses Tailwind CSS utility classes directly in the JSX. Theme colors and animations are defined in [`src/index.css`](../client/src/index.css). Backgrounds, borders and text use named colours (theme tokens) like `bg-surface-card`, `border-border-subtle` and `text-text-muted`, so a light theme can change them in one place. Use these instead of `slate-*` classes in new code. Only `slate-200` (Dashboard) and `slate-600` (Profile, and the task description counter) are still used, because no token matches those shades yet.
+- **Styling** uses Tailwind CSS utility classes directly in the JSX. Theme colors and animations are defined in [`src/index.css`](../client/src/index.css). Backgrounds, borders and text use named colours (theme tokens) like `bg-surface-card`, `border-border-subtle` and `text-text-muted`. Always use these instead of `slate-*` or `text-white` classes (except white text on a solid coloured background, like a blue button), so the colours work in both themes.
+- **Themes**: the dark values of the tokens are the default, and a `[data-theme="light"]` block in `index.css` gives them light values. A tiny script in [`index.html`](../client/index.html) sets `data-theme` on `<html>` before React starts, from the choice saved in `localStorage` (`theme`) or, on a first visit, from the system setting (`prefers-color-scheme`), so the page never flashes the wrong theme. It also sets the browser bar colour on phones (`<meta name="theme-color">`) to match the top bar. `ThemeContext` then keeps both in sync, and the toggle in the sidebar is the only thing that saves a choice.
 
 In production, the client is a static site on Vercel, and [`client/vercel.json`](../client/vercel.json) sends every URL to `index.html` so React Router can show the right page. See the [deployment guide](DEPLOYMENT.md) for how the three parts are hosted.
 

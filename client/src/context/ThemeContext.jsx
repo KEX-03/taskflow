@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
+
+// Browser bar colour on phones, matching the top bar (surface-card) in each theme
+const BROWSER_BAR_COLORS = { dark: "#0f172a", light: "#ffffff" };
+
 const getInitialTheme = () => {
   const savedTheme = localStorage.getItem("theme");
 
@@ -18,6 +22,9 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", BROWSER_BAR_COLORS[theme]);
   }, [theme]);
 
   const toggleTheme = () => {

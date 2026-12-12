@@ -213,7 +213,7 @@ taskflow/
     ├── App.jsx            All page routes
     ├── pages/             One file per page
     ├── components/        Shared UI (Sidebar, Toast, Spinner, ...)
-    ├── context/           AuthContext: the logged-in user
+    ├── context/           AuthContext (the logged-in user), ThemeContext (dark/light)
     └── utils/api.js       Axios instance that talks to the API
 ```
 
