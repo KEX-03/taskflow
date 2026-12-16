@@ -481,6 +481,110 @@ test("sorting works with filters, search and pagination", async () => {
   );
 });
 
+test("sorting uses a stable tie-breaker across pages", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  const createdAt = new Date("2026-12-15");
+
+  const tasks = await Task.create(
+    Array.from({ length: 5 }, () => ({
+      title: "Same title",
+      priority: "high",
+      owner: user1._id,
+      createdAt,
+    }))
+  );
+
+  const ids = tasks.map((task) => task._id.toString()).sort();
+
+  for (const sort of ["newest", "oldest", "priority", "title"]) {
+    const receivedIds = [];
+
+    for (let page = 1; page <= 3; page++) {
+      const res = await fetch(
+        `${baseUrl}/api/v1/tasks?sort=${sort}&page=${page}&limit=2`,
+        {
+          headers: { Authorization: `Bearer ${user1Token}` },
+        }
+      );
+
+      assert.equal(res.status, 200);
+
+      const data = await res.json();
+
+      assert.equal(data.success, true);
+      assert.equal(data.meta.total, 5);
+      assert.equal(data.meta.pages, 3);
+
+      receivedIds.push(
+        ...data.tasks.map((task) => task._id)
+      );
+    }
+
+    const expected =
+      sort === "newest" || sort === "priority"
+        ? [...ids].reverse()
+        : ids;
+
+    assert.equal(new Set(receivedIds).size, 5);
+
+    assert.deepEqual(
+      receivedIds,
+      expected,
+      `Unexpected pagination order for ${sort}`
+    );
+  }
+});
+
+test("title sorting uses consistent collation for results and pagination", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  await Task.create([
+    {
+      title: "Alpha",
+      tags: ["caf\u00e9"],
+      owner: user1._id,
+    },
+    {
+      title: "Beta",
+      tags: ["cafe\u0301"],
+      owner: user1._id,
+    },
+    {
+      title: "Gamma",
+      tags: ["work"],
+      owner: user1._id,
+    },
+  ]);
+
+  const tag = encodeURIComponent("caf\u00e9");
+
+  for (let page = 1; page <= 2; page++) {
+    const res = await fetch(
+      `${baseUrl}/api/v1/tasks?tag=${tag}&sort=title&page=${page}&limit=1`,
+      {
+        headers: {
+          Authorization: `Bearer ${user1Token}`,
+        },
+      }
+    );
+
+    assert.equal(res.status, 200);
+
+    const data = await res.json();
+
+    assert.equal(data.success, true);
+    assert.equal(data.meta.total, 2);
+    assert.equal(data.meta.pages, 2);
+    assert.equal(data.tasks.length, 1);
+
+    assert.equal(
+      data.tasks[0].title,
+      page === 1 ? "Alpha" : "Beta"
+    );
+  }
+});
+
 test("updating with an invalid priority returns 400, and a valid update returns 200", async () => {
   const task = await Task.create({ title: "Update Test Task", owner: user1._id });
 

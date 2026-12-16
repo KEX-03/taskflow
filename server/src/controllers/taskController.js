@@ -79,12 +79,12 @@ const getTasks = async (req, res) => {
 
   const sortBy = SORT_OPTIONS.includes(sort) ? sort : "newest";
 
-  let sortOrder = { createdAt: -1 };
+  let sortOrder = { createdAt: -1, _id: -1 };
 
   if(sortBy === "oldest"){
-    sortOrder = { createdAt: 1 };
+    sortOrder = { createdAt: 1, _id: 1 };
   } else if (sortBy === "title") {
-    sortOrder = { title: 1 };
+    sortOrder = { title: 1, _id: 1 };
   }
 
   const filter = { owner: req.user._id };
@@ -108,7 +108,11 @@ const getTasks = async (req, res) => {
   const p = parsePositiveInt(req.query.page, { fallback: 1 });
   const l = parsePositiveInt(req.query.limit, { fallback: 20, max: 50 });
 
-  const total = await Task.countDocuments(filter);
+  const countOptions = sortBy === "title"
+    ? { collation: {locale: "en", strength: 2} }
+    : {};
+
+  const total = await Task.countDocuments(filter, countOptions);
 
   let tasks;
 
@@ -125,7 +129,7 @@ const getTasks = async (req, res) => {
           }
         }
       },
-      { $sort: { priorityRank: 1, createdAt: -1 } },
+      { $sort: { priorityRank: 1, createdAt: -1, _id: -1 } },
       { $skip: (p - 1) * l },
       { $limit: l },
       { $project: { priorityRank: 0 } }

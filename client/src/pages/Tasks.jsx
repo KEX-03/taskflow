@@ -223,6 +223,7 @@ const Tasks = () => {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterTag, setFilterTag] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
@@ -314,7 +315,7 @@ const Tasks = () => {
     }
   }, [debouncedSearch, filterPriority, filterStatus, filterTag, sortBy, page, addToast]);
 
-  useEffect(() => { fetchTasks(); }, [fetchTasks]);
+  useEffect(() => { fetchTasks(); }, [fetchTasks, refreshKey]);
 
   // Debounce the search. This runs after the fetch effect above, so when the debounced
   // value changes, that effect has already started the new request.
@@ -342,14 +343,14 @@ const Tasks = () => {
     await api.post("/tasks", form);
     addToast("Task created!", "success");
     setModalOpen(false);
-    fetchTasks();
+    setRefreshKey((prev) => prev + 1);
   };
 
   const handleUpdate = async (form) => {
     await api.put(`/tasks/${editTask._id}`, form);
     addToast("Task updated!", "success");
     setEditTask(null);
-    fetchTasks();
+    setRefreshKey((prev) => prev + 1);
   };
 
   const handleDelete = async () => {
@@ -363,7 +364,7 @@ const Tasks = () => {
       await api.delete(`/tasks/${deleteId}`);
       addToast("Task deleted.", "info");
       setDeleteId(null);
-      fetchTasks();
+      setRefreshKey((prev) => prev + 1);
     } catch (error) {
       const message = error.response?.data?.message || "Couldn't delete the task.";
       setDeleteError(message);
@@ -442,7 +443,7 @@ const Tasks = () => {
             setSortBy(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-2 text-sm rounded-lg cursor-pointer min-w-[120px]"
+          className="px-3 py-2 text-base sm:text-sm rounded-lg cursor-pointer min-w-[120px]"
         >
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
