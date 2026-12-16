@@ -222,6 +222,7 @@ const Tasks = () => {
   const [filterPriority, setFilterPriority] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterTag, setFilterTag] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
@@ -284,10 +285,13 @@ const Tasks = () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
+
       if (debouncedSearch) params.set("search", debouncedSearch);
       if (filterPriority) params.set("priority", filterPriority);
       if (filterStatus) params.set("status", filterStatus);
       if (filterTag) params.set("tag", filterTag);
+
+      params.set("sort", sortBy);
       params.set("page", page);
       const { data } = await api.get(`/tasks?${params}`, {
         signal: controller.signal,
@@ -308,7 +312,7 @@ const Tasks = () => {
         setLoading(false);
       }
     }
-  }, [debouncedSearch, filterPriority, filterStatus, filterTag, page, addToast]);
+  }, [debouncedSearch, filterPriority, filterStatus, filterTag, sortBy, page, addToast]);
 
   useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
@@ -430,6 +434,20 @@ const Tasks = () => {
           <option value="todo">To Do</option>
           <option value="in-progress">In Progress</option>
           <option value="done">Done</option>
+        </select>
+        <select
+          aria-label="Sort by"
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+          className="px-3 py-2 text-sm rounded-lg cursor-pointer min-w-[120px]"
+        >
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="priority">Priority</option>
+          <option value="title">Title (A–Z)</option>
         </select>
         {filterTag && (
           <span className="inline-flex items-center gap-2 rounded-full bg-primary-500/10 px-3 py-2 text-sm text-primary-400">

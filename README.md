@@ -161,7 +161,7 @@ All endpoints start with `/api/v1`. Endpoints marked 🔒 need a login token in 
 | `POST` | `/auth/logout` | 🔒 | Log out (the app deletes its token) |
 | `GET` | `/me` | 🔒 | Get your profile |
 | `PUT` | `/me` | 🔒 | Update your profile or password |
-| `GET` | `/tasks` | 🔒 | List your tasks. Optional: `?search=`, `?status=`, `?priority=`, `?tag=`, `?page=`, `?limit=` |
+| `GET` | `/tasks` | 🔒 | List your tasks. Optional: `?search=`, `?status=`, `?priority=`, `?tag=`, `?page=`, `?limit=`, `?sort=` (`newest` by default, `oldest`, `priority` - high to low, then newest first, `title` - A-Z). Invalid sort values fall back to `newest`. |
 | `POST` | `/tasks` | 🔒 | Create a task |
 | `GET` | `/tasks/:id` | 🔒 | Get one task |
 | `PUT` | `/tasks/:id` | 🔒 | Update a task |

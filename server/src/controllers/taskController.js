@@ -5,6 +5,7 @@ const { getQueryString, escapeRegex, parsePositiveInt } = require("../utils/quer
 const { normalizeTags } = require("../utils/tags");
 
 const MAX_SEARCH_LENGTH = 100;
+const SORT_OPTIONS = ["newest", "oldest", "priority", "title"];
 
 // Validate due dates in YYYY-MM-DD format, allowing null to clear the date
 const parseDueDate = (value) => {
@@ -74,6 +75,17 @@ const getTasks = async (req, res) => {
   const priority = getQueryString(req.query.priority);
   const status = getQueryString(req.query.status);
   const tag = getQueryString(req.query.tag);
+  const sort = getQueryString(req.query.sort);
+
+  const sortBy = SORT_OPTIONS.includes(sort) ? sort : "newest";
+
+  let sortOrder = { createdAt: -1 };
+
+  if(sortBy === "oldest"){
+    sortOrder = { createdAt: 1 };
+  } else if (sortBy === "title") {
+    sortOrder = { title: 1 };
+  }
 
   const filter = { owner: req.user._id };
 
@@ -97,10 +109,39 @@ const getTasks = async (req, res) => {
   const l = parsePositiveInt(req.query.limit, { fallback: 20, max: 50 });
 
   const total = await Task.countDocuments(filter);
-  const tasks = await Task.find(filter)
-    .sort({ createdAt: -1 })
+
+  let tasks;
+
+  if(sortBy === "priority"){
+    tasks = await Task.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          priorityRank: {
+            $indexOfArray: [
+              ["high", "medium", "low"],
+              "$priority"
+            ]
+          }
+        }
+      },
+      { $sort: { priorityRank: 1, createdAt: -1 } },
+      { $skip: (p - 1) * l },
+      { $limit: l },
+      { $project: { priorityRank: 0 } }
+    ])
+  } else {
+    const query = Task.find(filter)
+    .sort(sortOrder)
     .skip((p - 1) * l)
     .limit(l);
+
+  if (sortBy === "title") {
+    query.collation({ locale: "en", strength: 2 });
+  }
+
+  tasks = await query;
+  }
 
   res.json({
     success: true,
