@@ -536,7 +536,7 @@ test("sorting uses a stable tie-breaker across pages", async () => {
   }
 });
 
-test("title sorting uses consistent collation for results and pagination", async () => {
+test("tag filtering uses consistent collation across all sorting modes", async () => {
   await Task.deleteMany({ owner: user1._id });
 
   await Task.create([
@@ -559,28 +559,39 @@ test("title sorting uses consistent collation for results and pagination", async
 
   const tag = encodeURIComponent("caf\u00e9");
 
-  for (let page = 1; page <= 2; page++) {
-    const res = await fetch(
-      `${baseUrl}/api/v1/tasks?tag=${tag}&sort=title&page=${page}&limit=1`,
-      {
-        headers: {
-          Authorization: `Bearer ${user1Token}`,
-        },
-      }
-    );
+  for (const sort of ["newest", "oldest", "priority", "title"]) {
+    const receivedTitles = [];
 
-    assert.equal(res.status, 200);
+    for (let page = 1; page <= 2; page++) {
+      const res = await fetch(
+        `${baseUrl}/api/v1/tasks?tag=${tag}&sort=${sort}&page=${page}&limit=1`,
+        {
+          headers: {
+            Authorization: `Bearer ${user1Token}`,
+          },
+        }
+      );
 
-    const data = await res.json();
+      assert.equal(res.status, 200);
 
-    assert.equal(data.success, true);
-    assert.equal(data.meta.total, 2);
-    assert.equal(data.meta.pages, 2);
-    assert.equal(data.tasks.length, 1);
+      const data = await res.json();
 
-    assert.equal(
-      data.tasks[0].title,
-      page === 1 ? "Alpha" : "Beta"
+      assert.equal(data.success, true);
+      assert.equal(data.meta.total, 2);
+      assert.equal(data.meta.pages, 2);
+      assert.equal(data.tasks.length, 1);
+
+      receivedTitles.push(data.tasks[0].title);
+    }
+
+    if (sort === "title") {
+      assert.deepEqual(receivedTitles, ["Alpha", "Beta"]);
+    }
+
+    assert.deepEqual(
+      [...receivedTitles].sort(),
+      ["Alpha", "Beta"],
+      `Unexpected tag filtering results for ${sort}`
     );
   }
 });

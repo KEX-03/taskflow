@@ -6,6 +6,7 @@ const { normalizeTags } = require("../utils/tags");
 
 const MAX_SEARCH_LENGTH = 100;
 const SORT_OPTIONS = ["newest", "oldest", "priority", "title"];
+const TASK_COLLATION = { locale: "en", strength: 2 };
 
 // Validate due dates in YYYY-MM-DD format, allowing null to clear the date
 const parseDueDate = (value) => {
@@ -108,11 +109,9 @@ const getTasks = async (req, res) => {
   const p = parsePositiveInt(req.query.page, { fallback: 1 });
   const l = parsePositiveInt(req.query.limit, { fallback: 20, max: 50 });
 
-  const countOptions = sortBy === "title"
-    ? { collation: {locale: "en", strength: 2} }
-    : {};
-
-  const total = await Task.countDocuments(filter, countOptions);
+  const total = await Task.countDocuments(filter, {
+    collation: TASK_COLLATION
+  });
 
   let tasks;
 
@@ -133,18 +132,13 @@ const getTasks = async (req, res) => {
       { $skip: (p - 1) * l },
       { $limit: l },
       { $project: { priorityRank: 0 } }
-    ])
+    ]).collation(TASK_COLLATION);
   } else {
-    const query = Task.find(filter)
-    .sort(sortOrder)
-    .skip((p - 1) * l)
-    .limit(l);
-
-  if (sortBy === "title") {
-    query.collation({ locale: "en", strength: 2 });
-  }
-
-  tasks = await query;
+    tasks = await Task.find(filter)
+      .collation(TASK_COLLATION)
+      .sort(sortOrder)
+      .skip((p - 1) * l)
+      .limit(l);
   }
 
   res.json({
