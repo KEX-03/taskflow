@@ -128,6 +128,7 @@ jobs:
       # --------------------------------
 
       - name: Configure AWS credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
@@ -140,6 +141,7 @@ jobs:
       # --------------------------------
 
       - name: Login to Amazon ECR
+        if: github.event_name == 'push'
         uses: aws-actions/amazon-ecr-login@v2
 
 
@@ -148,6 +150,7 @@ jobs:
       # --------------------------------
 
       - name: Push backend image to ECR
+        if: github.event_name == 'push'
         run: |
           docker push ${{env.ECR_REGISTRY}}/${{env.BACKEND_IMAGE}}:${{env.IMAGE_TAG}}
 
@@ -157,6 +160,7 @@ jobs:
       # --------------------------------
 
       - name: Push frontend image to ECR
+        if: github.event_name == 'push'
         run: |
           docker push ${{env.ECR_REGISTRY}}/${{env.FRONTEND_IMAGE}}:${{env.IMAGE_TAG}}
 
