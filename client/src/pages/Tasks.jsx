@@ -47,14 +47,23 @@ const Modal = ({ open, onClose, onClosed, title, children }) => {
     const initialFocus = dialog.querySelector("[data-autofocus]") || getFocusableElements(dialog)[0] || dialog;
     initialFocus.focus();
 
+    // Direction of the last Tab, for the safety net in handleFocusIn
+    let lastTabBackwards = false;
+
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
+      lastTabBackwards = event.shiftKey;
 
-      // Always move focus ourselves instead of only at the first and last
+      // In a date field, Tab moves between month, day and year, so leave it to
+      // the browser. The field is never first or last, and handleFocusIn
+      // catches focus if it leaves the dialog anyway.
+      if (document.activeElement?.type === "date") return;
+
+      // Otherwise move focus ourselves instead of only at the first and last
       // element: browsers can skip buttons on Tab (Safari does by default),
       // and then focus would leave the dialog from a field in the middle.
       event.preventDefault();
@@ -72,10 +81,20 @@ const Modal = ({ open, onClose, onClosed, title, children }) => {
       focusable[next].focus();
     };
 
+    // If focus still ends up behind the dialog, bring it back to the first
+    // element (or the last one when going backwards)
+    const handleFocusIn = (event) => {
+      if (dialog.contains(event.target)) return;
+      const focusable = getFocusableElements(dialog);
+      (focusable[lastTabBackwards ? focusable.length - 1 : 0] || dialog).focus();
+    };
+
     window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", handleFocusIn);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", handleFocusIn);
     };
   }, [open]);
 
@@ -293,29 +312,40 @@ const Tasks = () => {
   // The button that opened the dialog, recorded from its click: Safari and
   // Firefox on macOS don't focus a button when you click it
   const returnFocusRef = useRef(null);
-  // Set when that button is gone after closing (the list reloads after saving
-  // or deleting), so focus goes to it again once the list is back
-  const [pendingFocus, setPendingFocus] = useState(null);
+  // Set by a save or delete: the list reload that follows replaces that button
+  // with skeletons, so focus goes back to it once the list is loaded again
+  const refocusAfterReloadRef = useRef(false);
+  const dialogOpen = modalOpen || !!editTask || !!deleteId;
 
   const openDialogFrom = (event, taskId = null) => {
     returnFocusRef.current = { element: event.currentTarget, taskId, action: event.currentTarget.dataset.taskAction };
+    // A reload still running from an earlier save mustn't move focus anymore
+    refocusAfterReloadRef.current = false;
   };
 
   const restoreFocus = () => {
-    const target = returnFocusRef.current || {};
-    returnFocusRef.current = null;
-    if (target.element?.isConnected) target.element.focus();
-    else setPendingFocus(target);
+    const element = returnFocusRef.current?.element;
+    if (element?.isConnected) element.focus();
+    // Gone without a reload to wait for (not expected, but don't lose focus)
+    else if (!refocusAfterReloadRef.current) newTaskButtonRef.current?.focus();
+  };
+
+  const reloadAfterSave = () => {
+    refocusAfterReloadRef.current = true;
+    fetchTasks();
   };
 
   useEffect(() => {
-    if (!pendingFocus || loading) return;
-    const { taskId, action } = pendingFocus;
+    if (loading || !refocusAfterReloadRef.current) return;
+    refocusAfterReloadRef.current = false;
+    // Only when focus was lost: not behind an open dialog, and not if the
+    // user has already moved focus somewhere else
+    if (dialogOpen || (document.activeElement && document.activeElement !== document.body)) return;
+    const { taskId, action } = returnFocusRef.current || {};
     const button = taskId && document.querySelector(`[data-task-id="${taskId}"][data-task-action="${action}"]`);
     // The task's button again, or New Task if it was deleted or a filter now hides it
     (button || newTaskButtonRef.current)?.focus();
-    setPendingFocus(null);
-  }, [pendingFocus, loading]);
+  }, [loading, dialogOpen]);
 
   useEffect(() => () => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
@@ -417,14 +447,14 @@ const Tasks = () => {
     await api.post("/tasks", form);
     addToast("Task created!", "success");
     setModalOpen(false);
-    fetchTasks();
+    reloadAfterSave();
   };
 
   const handleUpdate = async (form) => {
     await api.put(`/tasks/${editTask._id}`, form);
     addToast("Task updated!", "success");
     setEditTask(null);
-    fetchTasks();
+    reloadAfterSave();
   };
 
   const handleDelete = async () => {
@@ -436,9 +466,11 @@ const Tasks = () => {
 
     try {
       await api.delete(`/tasks/${deleteId}`);
+      // Drop it right away, so it doesn't stay in the list if the reload fails
+      setTasks((prev) => prev.filter((task) => task._id !== deleteId));
       addToast("Task deleted.", "info");
       setDeleteId(null);
-      fetchTasks();
+      reloadAfterSave();
     } catch (error) {
       const message = error.response?.data?.message || "Couldn't delete the task.";
       setDeleteError(message);
