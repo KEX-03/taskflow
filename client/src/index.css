@@ -45,7 +45,9 @@
   --color-text: var(--color-slate-100);
   --color-text-label: var(--color-slate-300);
   --color-text-secondary: var(--color-slate-400);
-  --color-text-muted: var(--color-slate-500);
+
+  /* WCAG contrast: 4.58:1 on surface-raised, 5.59:1 on surface-card, 6.03:1 on surface. */
+  --color-text-muted: #8391a7;
 
   --color-grid: var(--color-slate-850);
   --color-scrollbar: var(--color-slate-700);
