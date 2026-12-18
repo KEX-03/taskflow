@@ -8,16 +8,68 @@ import { formatDueDate, isOverdue, isDueToday, isPastDate } from "../utils/dates
 import Tooltip from "../components/Shared/Tooltip.jsx";
 
 // ── Modal Component ───────────────────────
-const Modal = ({ open, onClose, title, children }) => {
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// The dialog's fields and buttons in Tab order, skipping hidden ones
+const getFocusableElements = (container) =>
+  Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]')
+  );
+
+// Focus moves into the dialog when it opens (to the element marked with
+// data-autofocus, or else the first one), Tab and Shift+Tab stay inside it,
+// and `onClosed` runs once it has closed, so the page can put focus back.
+const Modal = ({ open, onClose, onClosed, title, children }) => {
   const titleId = useId();
+  const dialogRef = useRef(null);
+  const wasOpenRef = useRef(false);
+  // Read through refs, so a new onClose on every render (typing in a field)
+  // doesn't re-run the effect below and pull focus back to the first field
+  const onCloseRef = useRef(onClose);
+  const onClosedRef = useRef(onClosed);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onClosedRef.current = onClosed;
+  });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        onClosedRef.current?.();
+      }
+      return;
+    }
+    wasOpenRef.current = true;
+
+    const dialog = dialogRef.current;
+    const initialFocus = dialog.querySelector("[data-autofocus]") || getFocusableElements(dialog)[0] || dialog;
+    initialFocus.focus();
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        onClose();
+        onCloseRef.current();
+        return;
       }
+      if (event.key !== "Tab") return;
+
+      // Always move focus ourselves instead of only at the first and last
+      // element: browsers can skip buttons on Tab (Safari does by default),
+      // and then focus would leave the dialog from a field in the middle.
+      event.preventDefault();
+      const focusable = getFocusableElements(dialog);
+      if (focusable.length === 0) {
+        dialog.focus();
+        return;
+      }
+      const index = focusable.indexOf(document.activeElement);
+      const step = event.shiftKey ? -1 : 1;
+      const next =
+        index === -1
+          ? (event.shiftKey ? focusable.length - 1 : 0)
+          : (index + step + focusable.length) % focusable.length;
+      focusable[next].focus();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -25,14 +77,14 @@ const Modal = ({ open, onClose, title, children }) => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center px-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-surface-card border border-border-subtle rounded-2xl w-full max-w-md shadow-2xl animate-slide-up">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-surface-card border border-border-subtle rounded-2xl w-full max-w-md shadow-2xl animate-slide-up outline-none">
         <div className="flex items-center justify-between p-5 border-b border-border-subtle">
           <h3 id={titleId} className="text-base font-semibold text-text">{title}</h3>
           <Tooltip text="Close dialog" side="left">
@@ -121,7 +173,7 @@ const TaskForm = ({ initial = {}, onSave, onClose }) => {
 
       <div>
         <label htmlFor="task-title" className="block text-xs font-medium text-text-secondary mb-1.5 uppercase tracking-wide">Title</label>
-        <input id="task-title" name="title" value={form.title} maxLength={200} onChange={handleChange} placeholder="Task title…"
+        <input data-autofocus id="task-title" name="title" value={form.title} maxLength={200} onChange={handleChange} placeholder="Task title…"
           className="w-full px-3 py-2 text-sm rounded-lg" />
       </div>
 
@@ -237,6 +289,33 @@ const Tasks = () => {
     pages: 0,
   });
   const abortControllerRef = useRef(null);
+  const newTaskButtonRef = useRef(null);
+  // The button that opened the dialog, recorded from its click: Safari and
+  // Firefox on macOS don't focus a button when you click it
+  const returnFocusRef = useRef(null);
+  // Set when that button is gone after closing (the list reloads after saving
+  // or deleting), so focus goes to it again once the list is back
+  const [pendingFocus, setPendingFocus] = useState(null);
+
+  const openDialogFrom = (event, taskId = null) => {
+    returnFocusRef.current = { element: event.currentTarget, taskId, action: event.currentTarget.dataset.taskAction };
+  };
+
+  const restoreFocus = () => {
+    const target = returnFocusRef.current || {};
+    returnFocusRef.current = null;
+    if (target.element?.isConnected) target.element.focus();
+    else setPendingFocus(target);
+  };
+
+  useEffect(() => {
+    if (!pendingFocus || loading) return;
+    const { taskId, action } = pendingFocus;
+    const button = taskId && document.querySelector(`[data-task-id="${taskId}"][data-task-action="${action}"]`);
+    // The task's button again, or New Task if it was deleted or a filter now hides it
+    (button || newTaskButtonRef.current)?.focus();
+    setPendingFocus(null);
+  }, [pendingFocus, loading]);
 
   useEffect(() => () => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
@@ -370,9 +449,10 @@ const Tasks = () => {
     }
   };
 
-  const handleOpenDelete = (id) => {
+  const handleOpenDelete = (event, id) => {
     if (deletePendingRef.current) return;
 
+    openDialogFrom(event, id);
     setDeleteError("");
     setDeleteId(id);
   };
@@ -396,7 +476,7 @@ const Tasks = () => {
           <h1 className="text-xl font-bold text-text">Tasks</h1>
           <p className="text-text-muted text-sm">{meta.total} task{meta.total !== 1 ? "s" : ""} found</p>
         </div>
-        <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
+        <button ref={newTaskButtonRef} onClick={(e) => { openDialogFrom(e); setModalOpen(true); }} className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
           <span className="text-lg leading-none">+</span> New Task
         </button>
       </div>
@@ -453,7 +533,7 @@ const Tasks = () => {
               <div className="text-5xl mb-4" aria-hidden="true">📝</div>
               <h2 className="text-lg font-semibold text-text mb-2">You don't have any tasks yet</h2>
               <p className="text-text-muted text-sm mb-5">Create your first task to get started.</p>
-              <button onClick={() => setModalOpen(true)} className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
+              <button onClick={(e) => { openDialogFrom(e); setModalOpen(true); }} className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
                 <span className="text-lg leading-none">+</span> Create your first task
               </button>
             </>
@@ -503,12 +583,12 @@ const Tasks = () => {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Tooltip text="Edit task">
-                  <button aria-label="Edit task" onClick={() => setEditTask(task)} className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-raised transition-colors">
+                  <button aria-label="Edit task" data-task-id={task._id} data-task-action="edit" onClick={(e) => { openDialogFrom(e, task._id); setEditTask(task); }} className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-raised transition-colors">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                   </button>
                 </Tooltip>
                 <Tooltip text="Delete task">
-                  <button aria-label="Delete task" onClick={() => handleOpenDelete(task._id)} className="p-1.5 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors">
+                  <button aria-label="Delete task" data-task-id={task._id} data-task-action="delete" onClick={(e) => handleOpenDelete(e, task._id)} className="p-1.5 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                   </button>
                 </Tooltip>
@@ -544,17 +624,17 @@ const Tasks = () => {
       )}
 
       {/* ── Create Modal ──────────────── */}
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New Task">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} onClosed={restoreFocus} title="New Task">
         <TaskForm onSave={handleCreate} onClose={() => setModalOpen(false)} />
       </Modal>
 
       {/* ── Edit Modal ────────────────── */}
-      <Modal open={!!editTask} onClose={() => setEditTask(null)} title="Edit Task">
+      <Modal open={!!editTask} onClose={() => setEditTask(null)} onClosed={restoreFocus} title="Edit Task">
         {editTask && <TaskForm initial={editTask} onSave={handleUpdate} onClose={() => setEditTask(null)} />}
       </Modal>
 
       {/* ── Delete Confirm Modal ──────── */}
-      <Modal open={!!deleteId} onClose={handleCloseDelete} title="Delete Task">
+      <Modal open={!!deleteId} onClose={handleCloseDelete} onClosed={restoreFocus} title="Delete Task">
         <p className="text-text-secondary text-sm mb-5">Are you sure you want to delete this task? This action cannot be undone.</p>
 
         <p className={deleteError ? "text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4" : "sr-only"}>
@@ -562,7 +642,7 @@ const Tasks = () => {
         </p>
 
         <div className="flex gap-3">
-          <button type="button" onClick={handleCloseDelete} aria-disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-label bg-surface-raised hover:bg-surface-hover transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed">Cancel</button>
+          <button data-autofocus type="button" onClick={handleCloseDelete} aria-disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-label bg-surface-raised hover:bg-surface-hover transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed">Cancel</button>
           <button type="button" aria-label={deleting ? "Deleting task" : "Delete task"} onClick={handleDelete} aria-disabled={deleting} className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed">
             {deleting ? "Deleting…" : "Delete"}
           </button>
