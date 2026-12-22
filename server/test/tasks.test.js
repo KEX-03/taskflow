@@ -275,6 +275,327 @@ test("?status= and ?search= filter correctly", async () => {
   assert.equal(searchData.tasks[0].title, "Write documentation");
 });
 
+test("?sort=priority returns tasks ordered by priority, then newest", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  await Task.create([
+    {
+      title: "Low priority task",
+      priority: "low",
+      owner: user1._id,
+      createdAt: new Date("2026-12-15")
+    },
+    {
+      title: "Older high priority task",
+      priority: "high",
+      owner: user1._id,
+      createdAt: new Date("2026-12-12")
+    },
+    {
+      title: "Medium priority task",
+      priority: "medium",
+      owner: user1._id,
+      createdAt: new Date("2026-12-14")
+    },
+    {
+      title: "Newer high priority task",
+      priority: "high",
+      owner: user1._id,
+      createdAt: new Date("2026-12-13")
+    }
+  ]);
+
+  const res = await fetch(`${baseUrl}/api/v1/tasks?sort=priority`, {
+    headers: { Authorization: `Bearer ${user1Token}` },
+  });
+
+  assert.equal(res.status, 200);
+
+  const data = await res.json();
+
+  assert.equal(data.success, true);
+  assert.equal(data.tasks.length, 4);
+
+  assert.deepEqual(
+    data.tasks.map((task) => task.title),
+    [
+      "Newer high priority task",
+      "Older high priority task",
+      "Medium priority task",
+      "Low priority task"
+    ]
+  );
+});
+
+test("tasks support newest, oldest, title and default sorting", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  await Task.create([
+    {
+      title: "Banana",
+      owner: user1._id,
+      createdAt: new Date("2026-12-12"),
+    },
+    {
+      title: "Apple",
+      owner: user1._id,
+      createdAt: new Date("2026-12-13"),
+    },
+    {
+      title: "Cherry",
+      owner: user1._id,
+      createdAt: new Date("2026-12-14"),
+    },
+  ]);
+
+  const cases = [
+    {
+      query: "?sort=newest",
+      expected: ["Cherry", "Apple", "Banana"],
+    },
+    {
+      query: "?sort=oldest",
+      expected: ["Banana", "Apple", "Cherry"],
+    },
+    {
+      query: "?sort=title",
+      expected: ["Apple", "Banana", "Cherry"],
+    },
+    {
+      query: "?sort=banana",
+      expected: ["Cherry", "Apple", "Banana"],
+    },
+    {
+      query: "",
+      expected: ["Cherry", "Apple", "Banana"],
+    },
+  ];
+
+  for (const { query, expected } of cases) {
+    const res = await fetch(`${baseUrl}/api/v1/tasks${query}`, {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    });
+
+    assert.equal(res.status, 200);
+
+    const data = await res.json();
+
+    assert.equal(data.success, true);
+
+    assert.deepEqual(
+      data.tasks.map((task) => task.title),
+      expected,
+      `Unexpected task order for ${query || "default sorting"}`
+    );
+  }
+});
+
+test("sorting works with filters, search and pagination", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  await Task.create([
+    {
+      title: "Project Alpha",
+      priority: "low",
+      status: "todo",
+      tags: ["work"],
+      owner: user1._id,
+    },
+    {
+      title: "Project Beta",
+      priority: "high",
+      status: "todo",
+      tags: ["work"],
+      owner: user1._id,
+    },
+    {
+      title: "Project Gamma",
+      priority: "medium",
+      status: "todo",
+      tags: ["work"],
+      owner: user1._id,
+    },
+    {
+      title: "Project Delta",
+      priority: "high",
+      status: "done",
+      tags: ["work"],
+      owner: user1._id,
+    },
+    {
+      title: "Personal Task",
+      priority: "high",
+      status: "todo",
+      owner: user1._id,
+    },
+    {
+      title: "Project Other User",
+      priority: "high",
+      status: "todo",
+      tags: ["work"],
+      owner: user2._id,
+    },
+  ]);
+
+  const query =
+    "search=Project&status=todo&tag=work&sort=priority&limit=2";
+
+  // First page
+  const res1 = await fetch(
+    `${baseUrl}/api/v1/tasks?${query}&page=1`,
+    {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    }
+  );
+
+  assert.equal(res1.status, 200);
+
+  const data1 = await res1.json();
+
+  assert.equal(data1.success, true);
+  assert.equal(data1.meta.total, 3);
+  assert.equal(data1.meta.pages, 2);
+
+  assert.deepEqual(
+    data1.tasks.map((task) => task.title),
+    ["Project Beta", "Project Gamma"]
+  );
+
+  // Second page
+  const res2 = await fetch(
+    `${baseUrl}/api/v1/tasks?${query}&page=2`,
+    {
+      headers: { Authorization: `Bearer ${user1Token}` },
+    }
+  );
+
+  assert.equal(res2.status, 200);
+
+  const data2 = await res2.json();
+
+  assert.equal(data2.success, true);
+
+  assert.deepEqual(
+    data2.tasks.map((task) => task.title),
+    ["Project Alpha"]
+  );
+});
+
+test("sorting uses a stable tie-breaker across pages", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  const createdAt = new Date("2026-12-15");
+
+  const tasks = await Task.create(
+    Array.from({ length: 5 }, () => ({
+      title: "Same title",
+      priority: "high",
+      owner: user1._id,
+      createdAt,
+    }))
+  );
+
+  const ids = tasks.map((task) => task._id.toString()).sort();
+
+  for (const sort of ["newest", "oldest", "priority", "title"]) {
+    const receivedIds = [];
+
+    for (let page = 1; page <= 3; page++) {
+      const res = await fetch(
+        `${baseUrl}/api/v1/tasks?sort=${sort}&page=${page}&limit=2`,
+        {
+          headers: { Authorization: `Bearer ${user1Token}` },
+        }
+      );
+
+      assert.equal(res.status, 200);
+
+      const data = await res.json();
+
+      assert.equal(data.success, true);
+      assert.equal(data.meta.total, 5);
+      assert.equal(data.meta.pages, 3);
+
+      receivedIds.push(
+        ...data.tasks.map((task) => task._id)
+      );
+    }
+
+    const expected =
+      sort === "newest" || sort === "priority"
+        ? [...ids].reverse()
+        : ids;
+
+    assert.equal(new Set(receivedIds).size, 5);
+
+    assert.deepEqual(
+      receivedIds,
+      expected,
+      `Unexpected pagination order for ${sort}`
+    );
+  }
+});
+
+test("tag filtering uses consistent collation across all sorting modes", async () => {
+  await Task.deleteMany({ owner: user1._id });
+
+  await Task.create([
+    {
+      title: "Alpha",
+      tags: ["caf\u00e9"],
+      owner: user1._id,
+    },
+    {
+      title: "Beta",
+      tags: ["cafe\u0301"],
+      owner: user1._id,
+    },
+    {
+      title: "Gamma",
+      tags: ["work"],
+      owner: user1._id,
+    },
+  ]);
+
+  const tag = encodeURIComponent("caf\u00e9");
+
+  for (const sort of ["newest", "oldest", "priority", "title"]) {
+    const receivedTitles = [];
+
+    for (let page = 1; page <= 2; page++) {
+      const res = await fetch(
+        `${baseUrl}/api/v1/tasks?tag=${tag}&sort=${sort}&page=${page}&limit=1`,
+        {
+          headers: {
+            Authorization: `Bearer ${user1Token}`,
+          },
+        }
+      );
+
+      assert.equal(res.status, 200);
+
+      const data = await res.json();
+
+      assert.equal(data.success, true);
+      assert.equal(data.meta.total, 2);
+      assert.equal(data.meta.pages, 2);
+      assert.equal(data.tasks.length, 1);
+
+      receivedTitles.push(data.tasks[0].title);
+    }
+
+    if (sort === "title") {
+      assert.deepEqual(receivedTitles, ["Alpha", "Beta"]);
+    }
+
+    assert.deepEqual(
+      [...receivedTitles].sort(),
+      ["Alpha", "Beta"],
+      `Unexpected tag filtering results for ${sort}`
+    );
+  }
+});
+
 test("updating with an invalid priority returns 400, and a valid update returns 200", async () => {
   const task = await Task.create({ title: "Update Test Task", owner: user1._id });
 

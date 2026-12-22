@@ -48,7 +48,7 @@ test("getTasks filters by tag together with the other filters", async (t) => {
     filter = f;
     return 0;
   });
-  const chain = { sort: () => chain, skip: () => chain, limit: async () => [] };
+  const chain = { collation: () => chain, sort: () => chain, skip: () => chain, limit: async () => [] };
   t.mock.method(Task, "find", () => chain);
   await getTasks({ user, query: { tag: " Work ", status: "todo" } }, response());
   assert.deepEqual(filter, { owner: user._id, status: "todo", tags: "work" });

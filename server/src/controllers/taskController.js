@@ -5,6 +5,8 @@ const { getQueryString, escapeRegex, parsePositiveInt } = require("../utils/quer
 const { normalizeTags } = require("../utils/tags");
 
 const MAX_SEARCH_LENGTH = 100;
+const SORT_OPTIONS = ["newest", "oldest", "priority", "title"];
+const TASK_COLLATION = { locale: "en", strength: 2 };
 
 // Validate due dates in YYYY-MM-DD format, allowing null to clear the date
 const parseDueDate = (value) => {
@@ -74,6 +76,17 @@ const getTasks = async (req, res) => {
   const priority = getQueryString(req.query.priority);
   const status = getQueryString(req.query.status);
   const tag = getQueryString(req.query.tag);
+  const sort = getQueryString(req.query.sort);
+
+  const sortBy = SORT_OPTIONS.includes(sort) ? sort : "newest";
+
+  let sortOrder = { createdAt: -1, _id: -1 };
+
+  if(sortBy === "oldest"){
+    sortOrder = { createdAt: 1, _id: 1 };
+  } else if (sortBy === "title") {
+    sortOrder = { title: 1, _id: 1 };
+  }
 
   const filter = { owner: req.user._id };
 
@@ -96,11 +109,37 @@ const getTasks = async (req, res) => {
   const p = parsePositiveInt(req.query.page, { fallback: 1 });
   const l = parsePositiveInt(req.query.limit, { fallback: 20, max: 50 });
 
-  const total = await Task.countDocuments(filter);
-  const tasks = await Task.find(filter)
-    .sort({ createdAt: -1 })
-    .skip((p - 1) * l)
-    .limit(l);
+  const total = await Task.countDocuments(filter, {
+    collation: TASK_COLLATION
+  });
+
+  let tasks;
+
+  if(sortBy === "priority"){
+    tasks = await Task.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          priorityRank: {
+            $indexOfArray: [
+              ["high", "medium", "low"],
+              "$priority"
+            ]
+          }
+        }
+      },
+      { $sort: { priorityRank: 1, createdAt: -1, _id: -1 } },
+      { $skip: (p - 1) * l },
+      { $limit: l },
+      { $project: { priorityRank: 0 } }
+    ]).collation(TASK_COLLATION);
+  } else {
+    tasks = await Task.find(filter)
+      .collation(TASK_COLLATION)
+      .sort(sortOrder)
+      .skip((p - 1) * l)
+      .limit(l);
+  }
 
   res.json({
     success: true,
