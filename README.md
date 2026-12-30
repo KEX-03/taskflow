@@ -20,7 +20,7 @@
 
 - **Sign up and log in** with secure password hashing and JWT (token-based) authentication
 - **Dashboard** with task counts by status and your most recent tasks
-- **Tasks**: create, edit and delete, with optional due dates (overdue tasks are highlighted) and tags, search and filters by priority, status and tag
+- **Tasks**: create, edit and delete, with optional due dates (overdue tasks are highlighted) and tags, search, filters by priority, status and tag, and sorting by date, priority or title
 - **Focus Timer**: Pomodoro sessions of 25 minutes with 5-minute breaks and a 15-minute break after every fourth session, optionally linked to a task, and kept when you reload the page
 - **Profile**: update your name, bio and avatar, and change your password
 - **Dark and light themes**: switch in the sidebar, or let TaskFlow follow your system setting
@@ -161,7 +161,7 @@ All endpoints start with `/api/v1`. Endpoints marked 🔒 need a login token in 
 | `POST` | `/auth/logout` | 🔒 | Log out (the app deletes its token) |
 | `GET` | `/me` | 🔒 | Get your profile |
 | `PUT` | `/me` | 🔒 | Update your profile or password |
-| `GET` | `/tasks` | 🔒 | List your tasks. Optional: `?search=`, `?status=`, `?priority=`, `?tag=`, `?page=`, `?limit=`, `?sort=` (`newest` by default, `oldest`, `priority` - high to low, then newest first, `title` - A-Z). Invalid sort values fall back to `newest`. |
+| `GET` | `/tasks` | 🔒 | List your tasks. Optional: `?search=`, `?status=`, `?priority=`, `?tag=`, `?sort=` (`newest`, `oldest`, `priority` or `title`), `?page=`, `?limit=` |
 | `POST` | `/tasks` | 🔒 | Create a task |
 | `GET` | `/tasks/:id` | 🔒 | Get one task |
 | `PUT` | `/tasks/:id` | 🔒 | Update a task |

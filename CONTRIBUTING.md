@@ -160,7 +160,7 @@ The backend has an automated test suite using Node.js's built-in test runner. Th
 4. **Your change works.** Try the exact thing your issue describes, including edge cases (empty input, very long text, and so on).
 5. **Nothing else broke.** Run through the main flow:
    - sign up, log out, log back in
-   - create, edit, filter, search and delete a task
+   - create, edit, filter, search, sort and delete a task
    - update your profile
 6. **The browser console is clean.** Open the developer tools (**F12**) and check the **Console** tab for red errors.
 7. **For API changes:** call the endpoint with [Postman](https://www.postman.com) (import [`postman_collection.json`](postman_collection.json)) or `curl`, including the error cases (missing fields, invalid values, no login token).

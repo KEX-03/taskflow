@@ -70,7 +70,7 @@ const createTask = async (req, res) => {
 };
 
 // ── GET /api/v1/tasks ────────────────────────
-// Supports: ?search=, ?priority=, ?status=, ?tag=, ?page=, ?limit=
+// Supports: ?search=, ?priority=, ?status=, ?tag=, ?sort=, ?page=, ?limit=
 const getTasks = async (req, res) => {
   const search = getQueryString(req.query.search);
   const priority = getQueryString(req.query.priority);
@@ -82,7 +82,7 @@ const getTasks = async (req, res) => {
 
   let sortOrder = { createdAt: -1, _id: -1 };
 
-  if(sortBy === "oldest"){
+  if (sortBy === "oldest") {
     sortOrder = { createdAt: 1, _id: 1 };
   } else if (sortBy === "title") {
     sortOrder = { title: 1, _id: 1 };
@@ -115,7 +115,7 @@ const getTasks = async (req, res) => {
 
   let tasks;
 
-  if(sortBy === "priority"){
+  if (sortBy === "priority") {
     tasks = await Task.aggregate([
       { $match: filter },
       {

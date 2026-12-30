@@ -397,7 +397,7 @@ curl -X PUT http://localhost:5000/api/v1/me \
 
 ### 7. List Tasks
 
-Lists tasks belonging to the authenticated user with optional search, filters, and pagination.
+Lists tasks belonging to the authenticated user with optional search, filters, sorting, and pagination.
 
 - **Method / URL**: `GET /tasks`
 - **Authentication**: 🔒 Required (`Bearer <token>`)
@@ -406,12 +406,13 @@ Lists tasks belonging to the authenticated user with optional search, filters, a
   - `status` (string): Filters by status: `"todo"`, `"in-progress"`, or `"done"`.
   - `priority` (string): Filters by priority: `"low"`, `"medium"`, or `"high"`.
   - `tag` (string): Only tasks with this tag (case-insensitive, e.g. `tag=work`). Combines with the other filters.
+  - `sort` (string): The order of the tasks: `"newest"` (the default), `"oldest"`, `"priority"` (high → medium → low, then newest first), or `"title"` (A → Z, ignoring upper/lower case). Any other value falls back to `"newest"`. Combines with search, the filters, and pagination.
   - `page` (number): Page number (defaults to `1`).
   - `limit` (number): Number of tasks per page (defaults to `20`, maximum `50`).
 
 #### Example Request
 ```bash
-curl -X GET "http://localhost:5000/api/v1/tasks?status=in-progress&priority=high&tag=review&page=1&limit=10" \
+curl -X GET "http://localhost:5000/api/v1/tasks?status=in-progress&priority=high&tag=review&sort=title&page=1&limit=10" \
   -H "Authorization: Bearer <your_jwt_token>"
 ```
 

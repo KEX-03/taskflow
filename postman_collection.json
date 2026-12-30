@@ -112,11 +112,11 @@
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { pm.collectionVariables.set('taskId', pm.response.json().task._id); }"] } }]
         },
         {
-          "name": "List Tasks (with search & filter)",
+          "name": "List Tasks (with search, filter & sort)",
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{baseUrl}}/api/v1/tasks?search=&priority=&status=&tag=&page=1&limit=20",
+              "raw": "{{baseUrl}}/api/v1/tasks?search=&priority=&status=&tag=&sort=newest&page=1&limit=20",
               "host": ["{{baseUrl}}"],
               "path": ["api","v1","tasks"],
               "query": [
@@ -124,6 +124,7 @@
                 { "key": "priority", "value": "" },
                 { "key": "status", "value": "" },
                 { "key": "tag", "value": "" },
+                { "key": "sort", "value": "newest", "description": "newest (default), oldest, priority or title" },
                 { "key": "page", "value": "1" },
                 { "key": "limit", "value": "20" }
               ]
